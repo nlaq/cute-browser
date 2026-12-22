@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Cutefish Browser
+GenericName=Web Browser
+Comment=Lightweight sandboxed browser with per-window privacy modes
+Exec=cutefish-browser %U
+Icon=cutefish-browser
+Terminal=false
+Categories=Network;WebBrowser;
+MimeType=text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
+StartupNotify=true
+StartupWMClass=cutefish-browser

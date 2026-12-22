@@ -1,0 +1,118 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Cutefish media test</title>
+<style>
+  body{font:14px/1.5 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem}
+  h1{font-size:1.2rem} table{border-collapse:collapse;width:100%} td{border-bottom:1px solid #8884;padding:.3rem .5rem;vertical-align:top}
+  td:first-child{width:15rem;color:#888} .ok{color:#2a7} .bad{color:#c43} .warn{color:#b80} button{margin:.2rem .4rem .2rem 0}
+  pre{white-space:pre-wrap;margin:0;font-size:12px}
+</style>
+<h1>Cutefish media test</h1>
+<p>Open this in a <b>strict</b> window (file:// or any non-allowlisted host): every capability below should read
+<i>blocked</i>. To test a <b>media</b> window, serve it locally
+(<code>python3 -m http.server 8000</code>), add <code>localhost</code> under Settings &rarr; Calls and WebGL,
+then open <code>http://localhost:8000/media-test.html</code>: it should open in a "(calls)" window with everything working.</p>
+<table id="t"></table>
+<p>
+  <button id="gum">Test camera + mic</button>
+  <button id="gdm">Test screen share</button>
+  <input id="vid" type="file" accept="video/*"> <span style="color:#888">pick a video to test decode</span>
+</p>
+<video id="v" controls muted style="max-width:100%;display:none"></video>
+<script>
+const rows = {};
+function row(k, v, cls){
+  let r = rows[k];
+  if(!r){ r = rows[k] = document.createElement('tr'); r.innerHTML = '<td></td><td><pre></pre></td>'; document.getElementById('t').append(r); r.firstChild.textContent = k; }
+  const pre = r.querySelector('pre'); pre.textContent = v; pre.className = cls || '';
+}
+const yes = (b, good) => b ? [good ? 'available' : 'available', good ? 'ok' : 'warn'] : ['blocked', good ? 'bad' : 'ok'];
+
+// 1. which kind of window is this?
+const hasRTC = typeof RTCPeerConnection === 'function', hasMD = !!navigator.mediaDevices;
+row('WebRTC (RTCPeerConnection)', hasRTC ? 'available' : 'blocked', hasRTC ? 'ok' : 'warn');
+row('Capture API (mediaDevices)', hasMD ? 'available' : 'blocked', hasMD ? 'ok' : 'warn');
+row('Window kind (guess)', hasRTC && hasMD ? 'media window' : 'strict window', '');
+
+// 2. is the privacy script running in the PAGE world? (if it were an isolated
+//    world, a strict window would still show RTCPeerConnection here)
+row('Privacy script effective', (!hasRTC && !hasMD) || (hasRTC && hasMD) ? 'cannot tell from this alone' : 'partial', 'warn');
+(function(){
+  const s = Function.prototype.toString.call(HTMLCanvasElement.prototype.toDataURL);
+  row('Overrides look native', /\[native code\]/.test(s) ? 'yes' : 'NO: toString exposes source (script not in page world, or not installed)', /\[native code\]/.test(s) ? 'ok' : 'bad');
+})();
+
+// 3. WebGL
+(function(){
+  let gl = null;
+  try { gl = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl'); } catch(e){}
+  if(!gl){ row('WebGL', 'blocked / unavailable', 'warn'); return; }
+  const ext = gl.getExtension('WEBGL_debug_renderer_info');
+  row('WebGL', 'available (' + gl.getParameter(gl.VERSION) + ')', 'ok');
+  row('GL vendor / renderer', gl.getParameter(gl.VENDOR) + ' / ' + gl.getParameter(gl.RENDERER) +
+      (ext ? '\nunmasked: ' + gl.getParameter(ext.UNMASKED_VENDOR_WEBGL) + ' / ' + gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : ''), '');
+  // double-read check: noise must be repeatable
+  gl.clearColor(.2,.4,.6,1); gl.clear(gl.COLOR_BUFFER_BIT);
+  const a = new Uint8Array(4*32*32), b = new Uint8Array(4*32*32);
+  gl.readPixels(0,0,32,32,gl.RGBA,gl.UNSIGNED_BYTE,a); gl.readPixels(0,0,32,32,gl.RGBA,gl.UNSIGNED_BYTE,b);
+  const same = a.every((v,i)=>v===b[i]);
+  row('WebGL readback repeatable', same ? 'yes (good: no random noise)' : 'NO: two reads differ', same ? 'ok' : 'bad');
+})();
+
+// 4. canvas determinism
+(function(){
+  const c = document.createElement('canvas'); c.width = 120; c.height = 30;
+  const x = c.getContext('2d'); x.font = '16px sans-serif'; x.fillStyle = '#369'; x.fillText('Cutefish 0123', 4, 20);
+  const d1 = c.toDataURL(), d2 = c.toDataURL();
+  row('Canvas readback repeatable', d1 === d2 ? 'yes' : 'NO', d1 === d2 ? 'ok' : 'bad');
+  row('Canvas hash (differs per window)', String([...d1].reduce((h,ch)=>(h*31+ch.charCodeAt(0))|0,0)), '');
+})();
+
+// 5. devices
+(async function(){
+  if(!navigator.mediaDevices){ row('Devices', 'n/a', 'warn'); return; }
+  try {
+    const l = await navigator.mediaDevices.enumerateDevices();
+    const n = k => l.filter(d=>d.kind===k).length;
+    row('Devices (before permission)', `${n('videoinput')} cam, ${n('audioinput')} mic, ${n('audiooutput')} out`, l.length ? 'ok' : 'warn');
+  } catch(e){ row('Devices', 'error: ' + e.name, 'bad'); }
+})();
+
+// 6. ICE candidates: what does a peer learn about this machine?
+(async function(){
+  if(typeof RTCPeerConnection !== 'function') return;
+  try {
+    const pc = new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+    pc.createDataChannel('x'); const seen = [];
+    pc.onicecandidate = e => { if(e.candidate) seen.push(e.candidate.candidate.split(' ').slice(4,8).join(' ')); };
+    await pc.setLocalDescription(await pc.createOffer());
+    setTimeout(()=>{ row('ICE candidates', seen.length ? seen.join('\n') : 'none (relay-only without TURN, or blocked)', seen.some(s=>/^\d+\.\d+\.\d+\.\d+ /.test(s) && !/\.local/.test(s)) ? 'warn' : 'ok'); pc.close(); }, 3000);
+    row('ICE candidates', 'gathering...', '');
+  } catch(e){ row('ICE candidates', 'error: ' + e.name, 'bad'); }
+})();
+
+document.getElementById('gum').onclick = async () => {
+  try { const s = await navigator.mediaDevices.getUserMedia({audio:true, video:true});
+        row('getUserMedia', 'granted: ' + s.getTracks().map(t=>t.kind+' '+t.label).join(', '), 'ok'); s.getTracks().forEach(t=>t.stop()); }
+  catch(e){ row('getUserMedia', e.name + (e.message ? ': ' + e.message : ''), 'bad'); }
+};
+document.getElementById('gdm').onclick = async () => {
+  try { const s = await navigator.mediaDevices.getDisplayMedia({video:true});
+        row('getDisplayMedia', 'granted', 'ok'); s.getTracks().forEach(t=>t.stop()); }
+  catch(e){ row('getDisplayMedia', e.name + (e.message ? ': ' + e.message : ''), 'bad'); }
+};
+
+// 7. video decode: how many frames dropped; hardware use must be checked outside
+//    the page (run the browser with GST_DEBUG=va*:4 and look for the decoder element).
+document.getElementById('vid').onchange = e => {
+  const f = e.target.files[0]; if(!f) return;
+  const v = document.getElementById('v'); v.style.display = 'block'; v.src = URL.createObjectURL(f); v.play().catch(()=>{});
+  const t0 = performance.now();
+  const iv = setInterval(() => {
+    const q = v.getVideoPlaybackQuality ? v.getVideoPlaybackQuality() : null;
+    row('Video playback', `${v.videoWidth}x${v.videoHeight}  t=${v.currentTime.toFixed(1)}s` + (q ? `  decoded/dropped frames: ${q.totalVideoFrames}/${q.droppedVideoFrames}` : ''), q && q.droppedVideoFrames > q.totalVideoFrames*0.05 ? 'bad' : 'ok');
+    if (performance.now() - t0 > 60000 || v.ended) clearInterval(iv);
+  }, 1000);
+  v.onerror = () => row('Video playback', 'cannot play: codec missing? (' + (v.error && v.error.message) + ')', 'bad');
+};
+</script>

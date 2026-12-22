@@ -1,0 +1,105 @@
+<svg xmlns="http://w3.org" width="512" height="512" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <!-- Soft Pearlescent Alabaster Base -->
+    <linearGradient id="squircleBase" x1="120" y1="36" x2="392" y2="476" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="55%" stop-color="#FDF4F7"/>
+      <stop offset="100%" stop-color="#F2DCE4"/>
+    </linearGradient>
+
+    <!-- Warm Ambient Pink-Peach Glow on Base -->
+    <radialGradient id="ambientAura" cx="52%" cy="54%" r="48%">
+      <stop offset="0%" stop-color="#FF758F" stop-opacity="0.35"/>
+      <stop offset="55%" stop-color="#C77DFF" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Outer Specular Rim -->
+    <linearGradient id="rimLight" x1="60" y1="36" x2="452" y2="476" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#F8D5E0"/>
+      <stop offset="100%" stop-color="#E5B8C7"/>
+    </linearGradient>
+
+    <!-- Ribbon Layer 1: Deep Berry-Violet Underfold -->
+    <linearGradient id="ribbonBack" x1="170" y1="150" x2="350" y2="370" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9D4EDD"/>
+      <stop offset="50%" stop-color="#C9184A"/>
+      <stop offset="100%" stop-color="#800F2F"/>
+    </linearGradient>
+
+    <!-- Ribbon Layer 2: Luminous Coral-Rose Main Sweeping Arc -->
+    <linearGradient id="ribbonMain" x1="135" y1="130" x2="365" y2="380" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF9EBB"/>
+      <stop offset="45%" stop-color="#FF4D6D"/>
+      <stop offset="100%" stop-color="#D90429"/>
+    </linearGradient>
+
+    <!-- Ribbon Layer 3: Translucent Frosted Highlight Fold -->
+    <linearGradient id="ribbonGlass" x1="150" y1="120" x2="310" y2="290" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.75"/>
+      <stop offset="50%" stop-color="#FFE5EC" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#FF85A1" stop-opacity="0.05"/>
+    </linearGradient>
+
+    <!-- Floating Glossy Gem / Cursor Orb -->
+    <radialGradient id="orbGrad" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="35%" stop-color="#FF85A1"/>
+      <stop offset="85%" stop-color="#E01E5A"/>
+      <stop offset="100%" stop-color="#A4133C"/>
+    </radialGradient>
+
+    <!-- Realistic Multi-Stage Shadows -->
+    <filter id="dockShadow" x="12" y="20" width="488" height="488" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="18" stdDeviation="16" flood-color="#3D1224" flood-opacity="0.22"/>
+    </filter>
+
+    <filter id="ribbonShadow" x="100" y="105" width="320" height="325" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="16" stdDeviation="14" flood-color="#800F2F" flood-opacity="0.32"/>
+    </filter>
+
+    <filter id="orbShadow" x="265" y="210" width="110" height="110" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#590D22" flood-opacity="0.35"/>
+    </filter>
+
+    <clipPath id="macSquircle">
+      <rect x="36" y="36" width="440" height="440" rx="100"/>
+    </clipPath>
+  </defs>
+
+  <!-- Main macOS Squircle -->
+  <g filter="url(#dockShadow)">
+    <g clip-path="url(#macSquircle)">
+      <!-- Pearlescent Base -->
+      <rect x="36" y="36" width="440" height="440" fill="url(#squircleBase)"/>
+      <rect x="36" y="36" width="440" height="440" fill="url(#ambientAura)"/>
+
+      <!-- Sculptural 3D Ribbon Emblem ("c" + Heart-Fold Geometry) -->
+      <g filter="url(#ribbonShadow)">
+        <!-- Lower Overlapping Petal Fold -->
+        <path d="M236 268C268 236 336 244 352 292C366 334 328 382 268 382C206 382 162 336 154 282C184 304 212 292 236 268Z" fill="url(#ribbonBack)"/>
+
+        <!-- Primary Sweeping "C" Ribbon -->
+        <path d="M346 184C322 146 278 128 232 134C162 143 122 204 134 276C146 346 206 386 276 380C230 374 198 336 198 278C198 218 238 182 292 186C316 188 334 196 346 184Z" fill="url(#ribbonMain)"/>
+
+        <!-- Top Specular Glass Overlay on Curve -->
+        <path d="M346 184C322 146 278 128 232 134C168 142 128 194 133 258C144 212 184 176 244 174C286 172 322 188 346 184Z" fill="url(#ribbonGlass)"/>
+
+        <!-- Crisp Inner Edge Rim Highlight -->
+        <path d="M344 184C320 147 277 129 232 135C163 144 124 204 135 275" stroke="#FFFFFF" stroke-opacity="0.65" stroke-width="2" stroke-linecap="round"/>
+      </g>
+
+      <!-- Floating Glossy Candy-Glass Orb (Completes the "c" Silhouette) -->
+      <g filter="url(#orbShadow)">
+        <circle cx="318" cy="256" r="30" fill="url(#orbGrad)"/>
+        <circle cx="318" cy="256" r="29" stroke="#FFFFFF" stroke-opacity="0.5" stroke-width="1.5"/>
+        <!-- Studio Specular Catchlight -->
+        <ellipse cx="309" cy="245" rx="9" ry="5.5" transform="rotate(-32 309 245)" fill="#FFFFFF" fill-opacity="0.85"/>
+      </g>
+    </g>
+
+    <!-- Outer Squircle Bevel Rim -->
+    <rect x="37" y="37" width="438" height="438" rx="99" stroke="url(#rimLight)" stroke-width="2.5"/>
+  </g>
+</svg>
